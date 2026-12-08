@@ -14989,3 +14989,90 @@ do
 		end
 	end)
 end
+
+local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MobileKeybindGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- Compact Container Frame on the upper-left side
+local container = Instance.new("Frame")
+container.Name = "ButtonContainer"
+container.Size = UDim2.new(0, 52, 0, 218)
+container.Position = UDim2.new(0, 15, 0.12, 0)
+container.BackgroundTransparency = 1
+container.Parent = screenGui
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 6)
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+listLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+listLayout.Parent = container
+
+-- Helper function to create a compact mobile button
+local function createKeyButton(actionName: string, keyCode: Enum.KeyCode, accentColor: Color3, order: number)
+	local button = Instance.new("TextButton")
+	button.Name = actionName .. "Button"
+	button.LayoutOrder = order
+	button.Size = UDim2.new(0, 48, 0, 48)
+	button.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	button.BackgroundTransparency = 0.3
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Parent = container
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = button
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = accentColor
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.4
+	stroke.Parent = button
+
+	-- Main Action Label
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 1, 0)
+	title.Position = UDim2.new(0, 0, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = actionName
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 9
+	title.Parent = button
+
+	-- Bind to ContextActionService for visual state feedback
+	ContextActionService:BindAction(actionName, function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			button.BackgroundColor3 = accentColor
+			button.BackgroundTransparency = 0.1
+		elseif inputState == Enum.UserInputState.End then
+			button.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+			button.BackgroundTransparency = 0.3
+		end
+	end, false, keyCode)
+
+	-- Simulate key press on tap
+	button.Activated:Connect(function()
+		VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+		task.wait(0.05)
+		VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+	end)
+end
+
+-- Sequence from top to bottom: Noclip -> RightShift -> Desync -> Zoom
+createKeyButton("Noclip", Enum.KeyCode.J, Color3.fromRGB(0, 200, 255), 1)
+createKeyButton("RightShift", Enum.KeyCode.RightShift, Color3.fromRGB(255, 180, 50), 2)
+createKeyButton("Desync", Enum.KeyCode.B, Color3.fromRGB(255, 95, 95), 3)
+createKeyButton("Zoom", Enum.KeyCode.Z, Color3.fromRGB(120, 230, 120), 4)
